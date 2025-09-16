@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cognitive Skills & Student Performance Dashboard
 
-## Getting Started
+## Overview
+A Next.js dashboard visualizing synthetic student data and cognitive skills, with an analysis notebook and simple ML model.
 
-First, run the development server:
+- Next.js + Tailwind UI with charts (Recharts) and a searchable table
+- Jupyter Notebook for EDA, correlations, linear regression, and k-means personas
+- Optional static `students.json` consumed by the app; otherwise synthetic data is generated
+
+## Quickstart
 
 ```bash
+# From the dashboard directory
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Data
+- Notebook generates `students.csv` and `students.json` in the repo root by default.
+- To load static data in the app, copy `students.json` to `public/students.json`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp ../students.json public/students.json
+```
 
-## Learn More
+If `public/students.json` is absent, the app generates a deterministic synthetic dataset.
 
-To learn more about Next.js, take a look at the following resources:
+## Notebook
+Open `analysis.ipynb` and run all cells. It includes:
+- Synthetic data generation aligned with app
+- Pearson correlations matrix
+- Linear Regression to predict `assessment_score`
+- KMeans clustering into 3 personas with centroids
+- Exports `students.csv` and `students.json`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech
+- Next.js 14, App Router, TypeScript, Tailwind CSS
+- Recharts for bar/scatter/radar charts
+- React table (planned) for sorting/filtering (basic table included)
+- scikit-learn in the notebook
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy (Vercel)
+1. Initialize git and push to GitHub.
+2. Import the repo in Vercel and deploy.
 
-## Deploy on Vercel
+```bash
+# from the repo root
+git init
+git add .
+git commit -m "Initial dashboard + analysis"
+# create a new repo on GitHub, then:
+git branch -M main
+git remote add origin https://github.com/<your-username>/cognitive-dashboard.git
+git push -u origin main
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Then visit Vercel, "New Project", import your repo, and deploy. Ensure `public/students.json` exists if you want to use static data.

@@ -1,103 +1,175 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+import { generateStudents } from "@/lib/data";
+import { loadStudents } from "@/lib/load";
+import { summarize, correlationsWithScore } from "@/lib/stats";
+import type { Student } from "@/types/student";
+import {
+	BarChart,
+	Bar,
+	ResponsiveContainer,
+	XAxis,
+	YAxis,
+	Tooltip,
+	CartesianGrid,
+	ScatterChart,
+	Scatter,
+	RadarChart,
+	PolarGrid,
+	PolarAngleAxis,
+	PolarRadiusAxis,
+	Radar,
+} from "recharts";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+	const [seed] = useState(42);
+	const [students, setStudents] = useState<Student[]>([]);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+	// load from public/students.json if available; otherwise use synthetic
+	useMemo(() => {
+		loadStudents().then(setStudents);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [seed]);
+	const summary = useMemo(() => summarize(students), [students]);
+	const corrs = useMemo(() => correlationsWithScore(students), [students]);
+	const [query, setQuery] = useState("");
+	const filtered = students.filter(
+		(s) =>
+			s.name.toLowerCase().includes(query.toLowerCase()) ||
+			s.student_id.toLowerCase().includes(query.toLowerCase()) ||
+			s.class.toLowerCase().includes(query.toLowerCase())
+	);
+
+	const radarData = (s: Student) => [
+		{ metric: "Comprehension", value: s.comprehension },
+		{ metric: "Attention", value: s.attention },
+		{ metric: "Focus", value: s.focus },
+		{ metric: "Retention", value: s.retention },
+		{ metric: "Assessment", value: s.assessment_score },
+	];
+
+	return (
+		<div className="space-y-8 p-6">
+			<h1 className="text-2xl font-bold">Cognitive Skills & Student Performance</h1>
+			{/* Overview */}
+			<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+				<Card title="Avg Assessment" value={summary.avgAssessment.toFixed(1)} suffix="/100" />
+				<Card title="Avg Skills" value={((summary.avgComprehension + summary.avgAttention + summary.avgFocus + summary.avgRetention) / 4).toFixed(1)} suffix="/100" />
+				<Card title="Avg Engagement" value={summary.avgEngagementMins.toFixed(0)} suffix=" mins/wk" />
+			</div>
+
+			{/* Correlation bar chart */}
+			<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+				<div className="rounded border p-4">
+					<h2 className="font-semibold mb-2">Correlation with Assessment</h2>
+					<div className="h-64">
+						<ResponsiveContainer>
+							<BarChart data={corrs.map((c) => ({ name: String(c.variableX), r: Number(c.pearsonR.toFixed(2)) }))}>
+								<CartesianGrid strokeDasharray="3 3" />
+								<XAxis dataKey="name" />
+								<YAxis domain={[-1, 1]} />
+								<Tooltip />
+								<Bar dataKey="r" fill="#3b82f6" />
+							</BarChart>
+						</ResponsiveContainer>
+					</div>
+				</div>
+
+				{/* Attention vs Performance scatter */}
+				<div className="rounded border p-4">
+					<h2 className="font-semibold mb-2">Attention vs Assessment</h2>
+					<div className="h-64">
+						<ResponsiveContainer>
+							<ScatterChart>
+								<CartesianGrid strokeDasharray="3 3" />
+								<XAxis type="number" dataKey="attention" name="Attention" domain={[0, 100]} />
+								<YAxis type="number" dataKey="assessment_score" name="Assessment" domain={[0, 100]} />
+								<Tooltip />
+								<Scatter data={students} fill="#22c55e" />
+							</ScatterChart>
+						</ResponsiveContainer>
+					</div>
+				</div>
+			</div>
+
+			{/* Student profile radar (first student) */}
+			<div className="rounded border p-4">
+				<h2 className="font-semibold mb-2">Sample Student Profile</h2>
+				<div className="h-72">
+					<ResponsiveContainer>
+						<RadarChart data={radarData(students[0])} outerRadius={90}>
+							<PolarGrid />
+							<PolarAngleAxis dataKey="metric" />
+							<PolarRadiusAxis angle={30} domain={[0, 100]} />
+							<Radar name="Score" dataKey="value" stroke="#ef4444" fill="#ef4444" fillOpacity={0.5} />
+						</RadarChart>
+					</ResponsiveContainer>
+				</div>
+			</div>
+
+			{/* Table */}
+			<div className="rounded border p-4">
+				<div className="flex items-center justify-between mb-3">
+					<h2 className="font-semibold">Students</h2>
+					<input className="border rounded px-2 py-1" placeholder="Search by name, id, class" value={query} onChange={(e) => setQuery(e.target.value)} />
+				</div>
+				<div className="overflow-auto">
+					<table className="min-w-[700px] w-full text-sm">
+						<thead>
+							<tr className="text-left border-b">
+								<th className="p-2">ID</th>
+								<th className="p-2">Name</th>
+								<th className="p-2">Class</th>
+								<th className="p-2">Comp</th>
+								<th className="p-2">Attn</th>
+								<th className="p-2">Focus</th>
+								<th className="p-2">Retention</th>
+								<th className="p-2">Engage (m)</th>
+								<th className="p-2">Assessment</th>
+							</tr>
+						</thead>
+						<tbody>
+							{filtered.map((s) => (
+								<tr key={s.student_id} className="border-b hover:bg-gray-50">
+									<td className="p-2">{s.student_id}</td>
+									<td className="p-2">{s.name}</td>
+									<td className="p-2">{s.class}</td>
+									<td className="p-2">{s.comprehension}</td>
+									<td className="p-2">{s.attention}</td>
+									<td className="p-2">{s.focus}</td>
+									<td className="p-2">{s.retention}</td>
+									<td className="p-2">{s.engagement_time}</td>
+									<td className="p-2 font-medium">{s.assessment_score}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			{/* Insights */}
+			<div className="rounded border p-4">
+				<h2 className="font-semibold mb-2">Insights</h2>
+				<ul className="list-disc pl-6 space-y-1">
+					<li>
+						Average assessment is <strong>{summary.avgAssessment.toFixed(1)}</strong>. Skills average about {((summary.avgComprehension + summary.avgAttention + summary.avgFocus + summary.avgRetention) / 4).toFixed(1)}.
+					</li>
+					<li>
+						Top correlation with assessment: <strong>{corrs.slice().sort((a, b) => b.pearsonR - a.pearsonR)[0]?.variableX}</strong> ({corrs.slice().sort((a, b) => b.pearsonR - a.pearsonR)[0]?.pearsonR.toFixed(2)}).
+					</li>
+					<li>Engagement time shows a positive relationship with performance.</li>
+				</ul>
+			</div>
+		</div>
+	);
+}
+
+function Card({ title, value, suffix = "" }: { title: string; value: string | number; suffix?: string }) {
+	return (
+		<div className="rounded border p-4">
+			<div className="text-gray-500 text-sm">{title}</div>
+			<div className="text-2xl font-semibold">{value}{suffix}</div>
+		</div>
+	);
 }

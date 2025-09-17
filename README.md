@@ -41,9 +41,8 @@ Open `analysis.ipynb` and run all cells. It includes:
 - React table (planned) for sorting/filtering (basic table included)
 - scikit-learn in the notebook
 
-## Deploy (Vercel)
+## Deploy
 1. Initialize git and push to GitHub.
-2. Import the repo in Vercel and deploy.
 
 ```bash
 # from the repo root
@@ -55,5 +54,3 @@ git branch -M main
 git remote add origin https://github.com/<your-username>/cognitive-dashboard.git
 git push -u origin main
 ```
-
-Then visit Vercel, "New Project", import your repo, and deploy. Ensure `public/students.json` exists if you want to use static data.
